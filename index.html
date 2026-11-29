@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كيف تتواصل الخلايا؟ - محاكاة نقل الإشارات والاستجابة الخلوية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+
+        /* Pulse & Glow Animations */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 4px rgba(234, 179, 8, 0.4)); }
+            50% { filter: drop-shadow(0 0 12px rgba(234, 179, 8, 0.9)); }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(4deg); }
+        }
+
+        @keyframes dnaGlow {
+            0%, 100% { stroke: #475569; stroke-width: 2.5; }
+            50% { stroke: #10b981; stroke-width: 4; filter: drop-shadow(0 0 8px #10b981); }
+        }
+
+        .floating-ligand {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        .active-dna {
+            animation: dnaGlow 1.5s ease-in-out infinite;
+        }
+
+        .interactive-element {
+            cursor: pointer;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+        .interactive-element:hover {
+            filter: brightness(1.08) drop-shadow(0 4px 6px rgba(0,0,0,0.15));
+        }
+
+        .step-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .step-card.active {
+            border-color: #6366f1;
+            background-color: #eef2ff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.15);
+        }
+
+        /* Dashed flow animation */
+        @keyframes dashFlow {
+            to {
+                stroke-dashoffset: -24;
+            }
+        }
+        .animated-arrow {
+            stroke-dasharray: 6, 6;
+            animation: dashFlow 0.8s linear infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-l from-indigo-900 via-indigo-800 to-purple-900 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-amber-400 text-indigo-950 text-xs font-extrabold px-2.5 py-1 rounded-full">محاكاة تفاعلية</span>
+                        <span class="text-indigo-200 text-sm">علم الأحياء الخلوي</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold mt-1 tracking-tight">
+                        كيف تتواصل الخلايا؟ نقل الإشارات والاستجابة الخلوية
+                    </h1>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-auto-play" class="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 px-4 rounded-xl shadow transition active:scale-95 text-sm">
+                        <svg id="icon-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+                        <span id="text-auto-play">تشغيل المحاكاة التلقائية</span>
+                    </button>
+                    <button id="btn-reset" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white font-semibold py-2.5 px-4 rounded-xl backdrop-blur-sm transition active:scale-95 text-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>إعادة ضبط</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Scientific Context Banner -->
+    <section class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <p class="text-slate-700 text-sm sm:text-base leading-relaxed">
+                الترابط بين <strong class="text-rose-600">المُستقبِل</strong> و<strong class="text-amber-600">الإشارة الكيميائية الأولية</strong> محدد للغاية، فهناك تناسب دقيق بين كل مُستقبِل والإشارة الخاصة به <strong>(مثل القفل والمفتاح)</strong>. بمجرد الارتباط، يُحفّز المُستقبِل إصدار إشارة كيميائية داخلية تُعرف بـ <strong class="text-purple-700">"الرسول الثاني"</strong>، مما يطلق سلسلة متعاقبة من الإشارات (<strong class="text-indigo-700">نقل الإشارات</strong>) تؤدي إلى تغيير في الأيض الخلوي أو تعديل التعبير الجيني داخل النواة.
+            </p>
+        </div>
+    </section>
+
+    <!-- Main Interactive Workspace -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- Right Column (in RTL): Interactive Simulation Viewport (7 cols) -->
+            <div class="lg:col-span-7 flex flex-col gap-4">
+                
+                <!-- Action Controls Bar -->
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-send-match" class="flex items-center gap-2 bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-xl shadow-sm transition active:scale-95 text-sm">
+                            <span class="inline-block w-3.5 h-3.5 bg-yellow-200 rotate-45 rounded-xs border border-amber-700"></span>
+                            <span>إرسال إشارة أولية مطابقة (قفل ومفتاح)</span>
+                        </button>
+                        <button id="btn-send-mismatch" class="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-2 px-3.5 rounded-xl border border-slate-300 transition active:scale-95 text-sm">
+                            <span class="inline-block w-3.5 h-3.5 bg-sky-400 rounded-full"></span>
+                            <span>إرسال جزيء غير مطابق</span>
+                        </button>
+                    </div>
+                    <span class="text-xs text-slate-500 font-medium">💡 انقر على أي جزء في الرسم لمعرفة وظيفته</span>
+                </div>
+
+                <!-- SVG Simulation Canvas Card -->
+                <div class="relative bg-white rounded-3xl shadow-md border-4 border-indigo-400/70 overflow-hidden select-none">
+                    
+                    <!-- Status Toast Banner inside Canvas -->
+                    <div id="sim-status-banner" class="absolute top-3 right-3 left-3 z-10 flex items-center justify-between bg-slate-900/85 backdrop-blur-md text-white px-4 py-2.5 rounded-2xl text-xs sm:text-sm shadow-lg transition-all duration-300">
+                        <div class="flex items-center gap-2.5">
+                            <span id="status-indicator" class="w-3 h-3 rounded-full bg-amber-400 animate-ping"></span>
+                            <span id="status-text" class="font-semibold">جاهز: أرسل إشارة أولية أو اختر إحدى الخطوات الأربع أدناه لبدء المحاكاة.</span>
+                        </div>
+                        <span id="step-badge" class="bg-indigo-500/40 border border-indigo-300/40 px-2.5 py-0.5 rounded-lg text-xs font-bold whitespace-nowrap">الوضع التفاعلي</span>
+                    </div>
+
+                    <!-- Main Biological Vector Scene -->
+                    <svg id="cell-svg" viewBox="0 0 800 620" class="w-full h-auto block bg-gradient-to-b from-slate-50 via-white to-indigo-50/40">
+                        <defs>
+                            <!-- Gradients -->
+                            <radialGradient id="lipidHeadGrad" cx="35%" cy="35%" r="65%">
+                                <stop offset="0%" stop-color="#c7d2fe"/>
+                                <stop offset="55%" stop-color="#818cf8"/>
+                                <stop offset="100%" stop-color="#4338ca"/>
+                            </radialGradient>
+
+                            <linearGradient id="cytosolGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#e0e7ff" stop-opacity="0.75"/>
+                                <stop offset="60%" stop-color="#c7d2fe" stop-opacity="0.85"/>
+                                <stop offset="100%" stop-color="#a5b4fc" stop-opacity="0.9"/>
+                            </linearGradient>
+
+                            <linearGradient id="nucleusGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#6366f1"/>
+                                <stop offset="50%" stop-color="#4f46e5"/>
+                                <stop offset="100%" stop-color="#312e81"/>
+                            </linearGradient>
+
+                            <linearGradient id="receptorGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#fda4af"/>
+                                <stop offset="50%" stop-color="#fb7185"/>
+                                <stop offset="100%" stop-color="#e11d48"/>
+                            </linearGradient>
+
+                            <linearGradient id="messengerGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#e2e8f0"/>
+                                <stop offset="60%" stop-color="#7c3aed"/>
+                                <stop offset="100%" stop-color="#3b0764"/>
+                            </linearGradient>
+
+                            <!-- Arrow Markers -->
+                            <marker id="arrowDark" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+                            </marker>
+                            <marker id="arrowActive" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/>
+                            </marker>
+                            <marker id="arrowGreen" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                                <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669"/>
+                            </marker>
+                        </defs>
+
+                        <!-- Extracellular Space Label -->
+                        <text x="680" y="95" font-size="17" font-weight="700" fill="#64748b" text-anchor="middle">خارج الخلية</text>
+                        <text x="680" y="116" font-size="12" fill="#94a3b8" text-anchor="middle">(السوائل المحيطة)</text>
+
+                        <!-- Cytoplasm / Cytosol Region Background -->
+                        <path id="cytosol-area" d="M 90,340 Q 430,220 740,210 L 740,420 Q 520,570 290,590 Q 130,520 90,340 Z" fill="url(#cytosolGrad)" class="interactive-element" data-info="cytosol"/>
+
+                        <!-- Nucleus Region (Bottom Right) -->
+                        <g id="nucleus-group" class="interactive-element" data-info="nucleus">
+                            <path d="M 335,585 Q 500,435 745,405 L 745,585 Z" fill="url(#nucleusGrad)" opacity="0.92"/>
+                            <!-- Nuclear Membrane Double Line -->
+                            <path d="M 335,585 Q 500,435 745,405" fill="none" stroke="#312e81" stroke-width="5"/>
+                            <path d="M 342,591 Q 504,443 745,413" fill="none" stroke="#a5b4fc" stroke-width="2" stroke-dasharray="12,6"/>
+                            
+                            <!-- DNA Double Helix inside Nucleus -->
+                            <g id="dna-helix" transform="translate(495, 515) rotate(-18)">
+                                <path class="dna-strand" d="M 0,0 Q 20,-18 40,0 T 80,0 T 120,0 T 160,0" fill="none" stroke="#cbd5e1" stroke-width="3"/>
+                                <path class="dna-strand" d="M 0,0 Q 20,18 40,0 T 80,0 T 120,0 T 160,0" fill="none" stroke="#94a3b8" stroke-width="3"/>
+                                <!-- Base pairs -->
+                                <line x1="10" y1="-7" x2="10" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                                <line x1="30" y1="-7" x2="30" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                                <line x1="50" y1="-7" x2="50" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                                <line x1="70" y1="-7" x2="70" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                                <line x1="90" y1="-7" x2="90" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                                <line x1="110" y1="-7" x2="110" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                                <line x1="130" y1="-7" x2="130" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                                <line x1="150" y1="-7" x2="150" y2="7" stroke="#e2e8f0" stroke-width="2"/>
+                            </g>
+
+                            <text x="645" y="465" font-size="19" font-weight="800" fill="#ffffff" text-anchor="middle">نواة</text>
+                        </g>
+
+                        <!-- Phospholipid Bilayer Container (Generated via JS for precision) -->
+                        <g id="phospholipid-bilayer" class="interactive-element" data-info="membrane"></g>
+
+                        <!-- Cytosol Label -->
+                        <text x="615" y="295" font-size="16" font-weight="800" fill="#1e293b" text-anchor="middle" class="pointer-events-none">السيتوسول / العصارة الخلوية</text>
+
+                        <!-- Transmembrane Receptor Protein (Lock) -->
+                        <g id="receptor-protein" class="interactive-element" data-info="receptor" transform="translate(245, 210) rotate(-22)">
+                            <!-- Receptor Body with Hexagonal Notch (Lock) -->
+                            <path id="receptor-shape" d="
+                                M -26,-35 
+                                L -12,-35 
+                                L -15,-18 
+                                L 0,-10 
+                                L 15,-18 
+                                L 12,-35 
+                                L 26,-35 
+                                L 24,-5 
+                                L 13,5 
+                                L 13,95 
+                                L -13,95 
+                                L -13,5 
+                                L -24,-5 Z" 
+                                fill="url(#receptorGrad)" stroke="#881337" stroke-width="2.5" stroke-linejoin="round"/>
+                            
+                            <!-- Binding Site Highlight Ring -->
+                            <circle id="binding-site-ring" cx="0" cy="-22" r="22" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="4,4" opacity="0"/>
+                        </g>
+
+                        <!-- Receptor Label & Pointer -->
+                        <g id="label-receptor" class="interactive-element" data-info="receptor">
+                            <line x1="258" y1="188" x2="305" y2="162" stroke="#1e293b" stroke-width="2"/>
+                            <text x="315" y="166" font-size="18" font-weight="800" fill="#0f172a">مستقبل</text>
+                        </g>
+
+                        <!-- Ambient Primary Signaling Molecules (Yellow Hexagons) -->
+                        <g id="ambient-ligands" class="interactive-element" data-info="ligand">
+                            <!-- Top Hexagon with Pointer Line -->
+                            <g transform="translate(250, 92)" class="floating-ligand" style="animation-delay: 0s;">
+                                <polygon points="0,-16 14,-8 14,8 0,16 -14,8 -14,-8" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                            </g>
+                            <line x1="266" y1="90" x2="365" y2="75" stroke="#1e293b" stroke-width="2"/>
+                            <text x="375" y="80" font-size="18" font-weight="800" fill="#0f172a">تركيب معقد (إشارة أولية)</text>
+
+                            <!-- Other floating yellow hexagons -->
+                            <g transform="translate(135, 125)" class="floating-ligand" style="animation-delay: 0.4s;">
+                                <polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                            </g>
+                            <g transform="translate(205, 142)" class="floating-ligand" style="animation-delay: 0.8s;">
+                                <polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                            </g>
+                            <g transform="translate(272, 138)" class="floating-ligand" style="animation-delay: 1.2s;">
+                                <polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                            </g>
+                            <g transform="translate(328, 120)" class="floating-ligand" style="animation-delay: 1.6s;">
+                                <polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                            </g>
+                            <g transform="translate(172, 185)" class="floating-ligand" style="animation-delay: 2.0s;">
+                                <polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#fef08a" stroke="#1e293b" stroke-width="2"/>
+                            </g>
+                        </g>
+
+                        <!-- Active Moving Ligand (For Animation) -->
+                        <g id="active-ligand" transform="translate(195, 110)" opacity="0">
+                            <polygon points="0,-15 13,-7.5 13,7.5 0,15 -13,7.5 -13,-7.5" fill="#fde047" stroke="#854d0e" stroke-width="2.5"/>
+                        </g>
+
+                        <!-- Non-Matching Molecule (For Lock & Key Demo) -->
+                        <g id="mismatch-ligand" transform="translate(150, 90)" opacity="0">
+                            <circle cx="0" cy="0" r="14" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+                            <text x="0" y="4" font-size="11" font-weight="bold" fill="#fff" text-anchor="middle">✕</text>
+                        </g>
+
+                        <!-- STEP 1 ANNOTATION -->
+                        <g id="step1-visual" class="interactive-element" data-info="step1">
+                            <circle cx="95" cy="195" r="14" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+                            <text x="95" y="201" font-size="15" font-weight="800" fill="#1e293b" text-anchor="middle">١</text>
+                            <text x="115" y="232" font-size="15" font-weight="800" fill="#0f172a" text-anchor="middle">ترابط المستقبل</text>
+                            <text x="115" y="253" font-size="15" font-weight="800" fill="#0f172a" text-anchor="middle">مع الإشارة الأولية</text>
+                            <text x="115" y="274" font-size="14" font-weight="700" fill="#334155" text-anchor="middle">(التركيب المعقد)</text>
+                        </g>
+
+                        <!-- STEP 2: Second Messengers (Triangles in Cytosol) -->
+                        <g id="second-messengers-group" class="interactive-element" data-info="secondMessenger" opacity="0.35">
+                            <!-- Second Messenger Triangles -->
+                            <polygon id="sm-1" points="282,340 294,360 270,360" fill="url(#messengerGrad)" stroke="#1e1b4b" stroke-width="1.5"/>
+                            <polygon id="sm-2" points="258,382 270,402 246,402" fill="url(#messengerGrad)" stroke="#1e1b4b" stroke-width="1.5"/>
+                            <polygon id="sm-3" points="308,395 320,415 296,415" fill="url(#messengerGrad)" stroke="#1e1b4b" stroke-width="1.5"/>
+                            <polygon id="sm-4" points="265,425 277,445 253,445" fill="url(#messengerGrad)" stroke="#1e1b4b" stroke-width="1.5"/>
+                            <polygon id="sm-5" points="304,442 316,462 292,462" fill="url(#messengerGrad)" stroke="#1e1b4b" stroke-width="1.5"/>
+
+                            <!-- Cascade Arrows -->
+                            <line id="arrow-sm-top" x1="283" y1="305" x2="283" y2="338" stroke="#1e293b" stroke-width="3" marker-end="url(#arrowDark)"/>
+                            <line id="arrow-sm-mid" x1="283" y1="365" x2="283" y2="412" stroke="#1e293b" stroke-width="3" marker-end="url(#arrowDark)"/>
+                            <line id="arrow-sm-bot" x1="283" y1="422" x2="283" y2="462" stroke="#1e293b" stroke-width="3" marker-end="url(#arrowDark)"/>
+
+                            <!-- Label: Second Messenger -->
+                            <line x1="312" y1="398" x2="345" y2="342" stroke="#1e293b" stroke-width="1.8"/>
+                            <text x="352" y="345" font-size="15" font-weight="800" fill="#0f172a">الإشارة الثانية / الرسول الثاني</text>
+
+                            <!-- Step 2 Badge & Label -->
+                            <circle cx="152" cy="482" r="14" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+                            <text x="152" y="488" font-size="15" font-weight="800" fill="#1e293b" text-anchor="middle">٢</text>
+                            <text x="235" y="492" font-size="15" font-weight="800" fill="#0f172a" text-anchor="middle">إشارة منتقلة عبر</text>
+                            <text x="235" y="513" font-size="15" font-weight="800" fill="#0f172a" text-anchor="middle">الرسول الثاني</text>
+                        </g>
+
+                        <!-- STEP 3: Cellular / Metabolic Responses in Cytoplasm -->
+                        <g id="step3-visual" class="interactive-element" data-info="step3" opacity="0.35">
+                            <line id="arrow-step3" x1="295" y1="462" x2="365" y2="405" stroke="#1e293b" stroke-width="3" marker-end="url(#arrowDark)"/>
+                            <circle cx="388" cy="402" r="14" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+                            <text x="388" y="408" font-size="15" font-weight="800" fill="#1e293b" text-anchor="middle">٣</text>
+                            <text x="485" y="406" font-size="17" font-weight="800" fill="#0f172a" text-anchor="middle">الإستجابات الخلوية</text>
+                            
+                            <!-- Metabolic Icon Indicator -->
+                            <g id="metabolism-badge" transform="translate(485, 365)" opacity="0">
+                                <rect x="-85" y="-14" width="170" height="24" rx="12" fill="#10b981"/>
+                                <text x="0" y="3" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">⚡ تحفيز / تنظيم الأيض</text>
+                            </g>
+                        </g>
+
+                        <!-- STEP 4: Change in Gene Expression in Nucleus -->
+                        <g id="step4-visual" class="interactive-element" data-info="step4" opacity="0.35">
+                            <line id="arrow-step4" x1="295" y1="472" x2="380" y2="522" stroke="#1e293b" stroke-width="3" marker-end="url(#arrowDark)"/>
+                            <circle cx="405" cy="548" r="14" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+                            <text x="405" y="554" font-size="15" font-weight="800" fill="#1e293b" text-anchor="middle">٤</text>
+                            <text x="530" y="553" font-size="17" font-weight="800" fill="#0f172a" text-anchor="middle">تغير في التعبير الجيني</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Legend Bar -->
+                <div class="bg-white px-4 py-3 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-around gap-3 text-xs sm:text-sm">
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 inline-block bg-yellow-200 border-2 border-slate-800" style="clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);"></span>
+                        <span class="font-semibold text-slate-700">إشارة أولية (التركيب المعقد)</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 inline-block rounded-sm bg-rose-500 border border-rose-800"></span>
+                        <span class="font-semibold text-slate-700">بروتين مُستقبِل</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 inline-block bg-purple-600" style="clip-path: polygon(50% 0%, 0% 100%, 100% 100%);"></span>
+                        <span class="font-semibold text-slate-700">الرسول الثاني</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 inline-block rounded-full bg-indigo-500 border border-indigo-900"></span>
+                        <span class="font-semibold text-slate-700">دهون مفسفرة (الغشاء)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Left Column (in RTL): Interactive Steps & Inspector Panel (5 cols) -->
+            <div class="lg:col-span-5 flex flex-col gap-5">
+
+                <!-- 4-Step Interactive Walkthrough -->
+                <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-200">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                            <span class="w-2.5 h-6 bg-indigo-600 rounded-full"></span>
+                            مراحل نقل الإشارة الخلوية
+                        </h2>
+                        <span class="text-xs bg-indigo-50 text-indigo-700 font-bold px-2.5 py-1 rounded-lg">انقر على أي خطوة</span>
+                    </div>
+
+                    <div class="space-y-3" id="steps-container">
+                        <!-- Step 1 -->
+                        <div data-step="1" class="step-card cursor-pointer p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50/70 hover:border-indigo-300">
+                            <div class="flex items-start gap-3">
+                                <span class="w-8 h-8 rounded-full bg-amber-500 text-white font-extrabold flex items-center justify-center shrink-0 shadow-sm">١</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">ترابط المستقبل مع الإشارة الأولية (التركيب المعقد)</h3>
+                                    <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                                        تتلامس جزيئات الإشارة الأولية الموجودة خارج الخلية مع بروتينات مستقبلة متخصصة في الغشاء البلازمي وفق آلية <strong>القفل والمفتاح</strong>.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div data-step="2" class="step-card cursor-pointer p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50/70 hover:border-indigo-300">
+                            <div class="flex items-start gap-3">
+                                <span class="w-8 h-8 rounded-full bg-purple-600 text-white font-extrabold flex items-center justify-center shrink-0 shadow-sm">٢</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">إشارة منتقلة عبر الرسول الثاني</h3>
+                                    <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                                        يؤدي الارتباط إلى تنشيط السطح الداخلي للمستقبل، فيُصدر إشارة كيميائية داخلية تُسمى <strong>"الرسول الثاني"</strong> تنتشر في السيتوبلازم.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div data-step="3" class="step-card cursor-pointer p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50/70 hover:border-indigo-300">
+                            <div class="flex items-start gap-3">
+                                <span class="w-8 h-8 rounded-full bg-emerald-600 text-white font-extrabold flex items-center justify-center shrink-0 shadow-sm">٣</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">الإستجابات الخلوية (تنظيم الأيض)</h3>
+                                    <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                                        يُحدث تعاقب الإشارات في السيتوسول تغييراً في سلوك الخلية عبر <strong>تحفيز أو إعاقة</strong> عملية التمثيل الغذائي (الأيض) ونشاط الإنزيمات.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div data-step="4" class="step-card cursor-pointer p-3.5 rounded-2xl border-2 border-slate-100 bg-slate-50/70 hover:border-indigo-300">
+                            <div class="flex items-start gap-3">
+                                <span class="w-8 h-8 rounded-full bg-indigo-600 text-white font-extrabold flex items-center justify-center shrink-0 shadow-sm">٤</span>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-sm sm:text-base">تغير في التعبير الجيني</h3>
+                                    <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+                                        تنتقل الإشارة عبر الغلاف النووي إلى داخل <strong>النواة</strong> لتُنظّم نسخ الحمض النووي (DNA) وتُحدث تغييراً في التعبير الجيني وبناء البروتينات.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Component Inspector Card -->
+                <div id="inspector-card" class="bg-gradient-to-br from-indigo-50 to-purple-50 p-5 rounded-3xl border border-indigo-200 shadow-sm">
+                    <div class="flex items-center gap-2 text-indigo-900 font-extrabold text-base mb-2">
+                        <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span id="inspector-title">مستكشف المكونات الخلوية</span>
+                    </div>
+                    <p id="inspector-desc" class="text-sm text-slate-700 leading-relaxed">
+                        انقر على أي جزء في الرسم التوضيحي (مثل: <strong>المستقبل، الإشارة الأولية، الغشاء المفسفر، الرسول الثاني، السيتوسول، أو النواة</strong>) لعرض شرحه العلمي التفصيلي هنا.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs sm:text-sm text-slate-500">
+            محاكاة تعليمية تفاعلية لآلية تواصل الخلايا ونقل الإشارات الخلوية
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 1. Generate Phospholipid Bilayer (Curved membrane matching the diagram)
+            const bilayerGroup = document.getElementById('phospholipid-bilayer');
+            
+            function createPhospholipidBilayer() {
+                const startX = 115;
+                const endX = 725;
+                const numLipids = 29;
+                const receptorIndex = 7; // Leave gap for receptor protein
+
+                for (let i = 0; i < numLipids; i++) {
+                    // Skip indices occupied by the transmembrane receptor
+                    if (i === receptorIndex || i === receptorIndex + 1) continue;
+
+                    const t = i / (numLipids - 1);
+                    const x = startX + t * (endX - startX);
+                    // Gentle biological curve from bottom-left to top-right
+                    const y = 345 - Math.sin(t * Math.PI * 0.65) * 125 - t * 25;
+                    
+                    // Tangent angle for natural orientation
+                    const angle = -22 + t * 18;
+
+                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    g.setAttribute('transform', `translate(${x}, ${y}) rotate(${angle})`);
+
+                    // Hydrophobic fatty acid tails (middle layer)
+                    const tails = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    tails.setAttribute('d', `
+                        M -4,8 Q -6,18 -3,26 Q -5,34 -3,40
+                        M 4,8 Q 6,18 3,26 Q 5,34 3,40
+                    `);
+                    tails.setAttribute('fill', 'none');
+                    tails.setAttribute('stroke', '#1e293b');
+                    tails.setAttribute('stroke-width', '2');
+                    tails.setAttribute('stroke-linecap', 'round');
+
+                    // Outer hydrophilic head
+                    const outerHead = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    outerHead.setAttribute('cx', '0');
+                    outerHead.setAttribute('cy', '0');
+                    outerHead.setAttribute('r', '9.5');
+                    outerHead.setAttribute('fill', 'url(#lipidHeadGrad)');
+                    outerHead.setAttribute('stroke', '#1e1b4b');
+                    outerHead.setAttribute('stroke-width', '1.5');
+
+                    // Inner hydrophilic head
+                    const innerHead = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    innerHead.setAttribute('cx', '0');
+                    innerHead.setAttribute('cy', '48');
+                    innerHead.setAttribute('r', '9.5');
+                    innerHead.setAttribute('fill', 'url(#lipidHeadGrad)');
+                    innerHead.setAttribute('stroke', '#1e1b4b');
+                    innerHead.setAttribute('stroke-width', '1.5');
+
+                    g.appendChild(tails);
+                    g.appendChild(outerHead);
+                    g.appendChild(innerHead);
+                    bilayerGroup.appendChild(g);
+                }
+            }
+
+            createPhospholipidBilayer();
+
+            // 2. Scientific Descriptions Database for Inspector
+            const infoData = {
+                ligand: {
+                    title: 'التركيب المعقد (الإشارة الأولية)',
+                    desc: 'جزيئات كيميائية (مثل الهرمونات أو النواقل العصبية) تفرزها خلايا أخرى قريبة أو بعيدة، وتوجد في السوائل المحيطة بالخلية. تعمل كمفتاح خاص يتطابق هندسياً وكيميائياً مع مستقبل محدد.'
+                },
+                receptor: {
+                    title: 'البروتين المُستقبِل (آلية القفل والمفتاح)',
+                    desc: 'بروتين متخصص ممتد عبر غشاء الخلية يمتلك موقع ارتباط ذا شكل محدد يتناسب بدقة مع الإشارة الأولية الخاصة به تماماً كما يتناسب القفل مع المفتاح أو الإنزيم مع الركيزة.'
+                },
+                membrane: {
+                    title: 'الغشاء البلازمي (طبقة مزدوجة من الدهون المفسفرة)',
+                    desc: 'حاجز مرن يفصل السيتوسول داخل الخلية عن البيئة الخارجية. يمنع دخول معظم الجزيئات القطبية الكبيرة، لذا تحتاج الخلية إلى بروتينات مستقبلة لنقل الإشارات عبره.'
+                },
+                secondMessenger: {
+                    title: 'الإشارة الثانية / الرسول الثاني',
+                    desc: 'جزيئات صغيرة أو أيونات تُفرز داخل السيتوبلازم فور ارتباط الإشارة الأولية بالمستقبل. تقوم بتضخيم الإشارة ونقلها بسرعة عبر سلسلة تفاعلات متعاقبة داخل الخلية.'
+                },
+                cytosol: {
+                    title: 'السيتوسول / العصارة الخلوية',
+                    desc: 'السائل الهلامي الذي يملأ الخلية ويحتوي على الإنزيمات والعضيات، حيث تحدث فيه مسارات نقل الإشارات وتنظيم عمليات التمثيل الغذائي (الأيض).'
+                },
+                nucleus: {
+                    title: 'النواة والحمض النووي (DNA)',
+                    desc: 'مركز التحكم في الخلية. عند وصول الإشارة إليها، تتنشط عوامل النسخ لتعديل التعبير الجيني وإنتاج بروتينات جديدة تُغيّر من وظيفة الخلية وسلوكها.'
+                },
+                step1: {
+                    title: 'الخطوة ١: ترابط المستقبل مع الإشارة الأولية',
+                    desc: 'تنجذب الإشارة الأولية (السداسية) إلى موقع الارتباط المطابق لها في المستقبل، مما يؤدي إلى تغير طفيف في شكل المستقبل لتنشيط جزئه الداخلي.'
+                },
+                step3: {
+                    title: 'الخطوة ٣: الإستجابات الخلوية في السيتوبلازم',
+                    desc: 'تُحفّز الرسل الثانية إنزيمات السيتوبلازم لتسريع أو إبطاء التفاعلات الأيضية (مثل تحليل الجليكوجين لإنتاج الطاقة).'
+                },
+                step4: {
+                    title: 'الخطوة ٤: تغير في التعبير الجيني',
+                    desc: 'تدخل الإشارة المنقولة إلى النواة وتُحفّز جينات محددة على نسخ mRNA وترجمته إلى بروتينات جديدة.'
+                }
+            };
+
+            // Attach click listeners to all interactive SVG elements
+            document.querySelectorAll('.interactive-element').forEach(el => {
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const key = el.getAttribute('data-info');
+                    if (infoData[key]) {
+                        updateInspector(infoData[key].title, infoData[key].desc);
+                    }
+                    // Also trigger corresponding step if clicked
+                    if (key === 'step1' || key === 'receptor' || key === 'ligand') activateStep(1);
+                    if (key === 'secondMessenger') activateStep(2);
+                    if (key === 'step3') activateStep(3);
+                    if (key === 'step4' || key === 'nucleus') activateStep(4);
+                });
+            });
+
+            function updateInspector(title, desc) {
+                const titleEl = document.getElementById('inspector-title');
+                const descEl = document.getElementById('inspector-desc');
+                const card = document.getElementById('inspector-card');
+                
+                titleEl.textContent = title;
+                descEl.innerHTML = desc;
+                
+                card.classList.add('ring-2', 'ring-indigo-500');
+                setTimeout(() => card.classList.remove('ring-2', 'ring-indigo-500'), 600);
+            }
+
+            // 3. Simulation Animation & Step Logic
+            let currentStep = 0;
+            let autoPlayInterval = null;
+            let isAnimating = false;
+
+            const activeLigand = document.getElementById('active-ligand');
+            const mismatchLigand = document.getElementById('mismatch-ligand');
+            const bindingRing = document.getElementById('binding-site-ring');
+            const secondMessengersGroup = document.getElementById('second-messengers-group');
+            const step3Visual = document.getElementById('step3-visual');
+            const step4Visual = document.getElementById('step4-visual');
+            const metabolismBadge = document.getElementById('metabolism-badge');
+            const dnaStrands = document.querySelectorAll('.dna-strand');
+            const statusText = document.getElementById('status-text');
+            const statusIndicator = document.getElementById('status-indicator');
+            const stepBadge = document.getElementById('step-badge');
+
+            function setStatus(text, colorClass, badgeText) {
+                statusText.textContent = text;
+                statusIndicator.className = `w-3 h-3 rounded-full ${colorClass}`;
+                stepBadge.textContent = badgeText;
+            }
+
+            function highlightStepCard(stepNum) {
+                document.querySelectorAll('.step-card').forEach(card => {
+                    if (parseInt(card.getAttribute('data-step')) === stepNum) {
+                        card.classList.add('active');
+                    } else {
+                        card.classList.remove('active');
+                    }
+                });
+            }
+
+            function resetSimulation() {
+                stopAutoPlay();
+                currentStep = 0;
+                isAnimating = false;
+                highlightStepCard(0);
+
+                // Reset SVG visual states
+                activeLigand.setAttribute('opacity', '0');
+                activeLigand.setAttribute('transform', 'translate(195, 110)');
+                mismatchLigand.setAttribute('opacity', '0');
+                bindingRing.setAttribute('opacity', '0');
+
+                secondMessengersGroup.setAttribute('opacity', '0.35');
+                step3Visual.setAttribute('opacity', '0.35');
+                step4Visual.setAttribute('opacity', '0.35');
+                metabolismBadge.setAttribute('opacity', '0');
+
+                document.getElementById('arrow-sm-top').classList.remove('animated-arrow');
+                document.getElementById('arrow-sm-mid').classList.remove('animated-arrow');
+                document.getElementById('arrow-sm-bot').classList.remove('animated-arrow');
+                document.getElementById('arrow-step3').classList.remove('animated-arrow');
+                document.getElementById('arrow-step4').classList.remove('animated-arrow');
+
+                dnaStrands.forEach(s => s.classList.remove('active-dna'));
+
+                setStatus('تمت إعادة الضبط: اضغط على "إرسال إشارة أولية مطابقة" أو اختر خطوة.', 'bg-amber-400', 'جاهز');
+            }
+
+            // Animate ligand docking into receptor
+            function animateLigandDocking(callback) {
+                activeLigand.setAttribute('opacity', '1');
+                bindingRing.setAttribute('opacity', '1');
+                
+                const startX = 195, startY = 110;
+                // Exact dock coordinates matching receptor pocket at (245, 210) rotated -22 deg
+                const endX = 236, endY = 191;
+                const duration = 650;
+                const startTime = performance.now();
+
+                function frame(now) {
+                    const progress = Math.min((now - startTime) / duration, 1);
+                    // Ease out cubic
+                    const ease = 1 - Math.pow(1 - progress, 3);
+                    const curX = startX + (endX - startX) * ease;
+                    const curY = startY + (endY - startY) * ease;
+                    const rot = -22 * ease;
+
+                    activeLigand.setAttribute('transform', `translate(${curX}, ${curY}) rotate(${rot})`);
+
+                    if (progress < 1) {
+                        requestAnimationFrame(frame);
+                    } else {
+                        if (callback) callback();
+                    }
+                }
+                requestAnimationFrame(frame);
+            }
+
+            // Demonstrate Non-Matching Molecule Rejection (Lock & Key Specificity)
+            function demonstrateMismatch() {
+                if (isAnimating) return;
+                stopAutoPlay();
+                isAnimating = true;
+                mismatchLigand.setAttribute('opacity', '1');
+                setStatus('اختبار التخصصية: جزيء دائري غير مطابق يحاول الارتباط بالمستقبل...', 'bg-sky-400 animate-pulse', 'اختبار القفل والمفتاح');
+                updateInspector(
+                    'التخصصية العالية (نموذج القفل والمفتاح)',
+                    'لا يمكن للجزيء الدائري (الأزرق) الارتباط بهذا المستقبل لأن شكله الهندسي لا يتطابق مع موقع الارتباط السداسي، وبالتالي <strong>لا تنتقل أي إشارة</strong> إلى داخل الخلية!'
+                );
+
+                const startX = 160, startY = 100;
+                const targetX = 228, targetY = 178;
+                const duration = 1100;
+                const startTime = performance.now();
+
+                function frame(now) {
+                    const progress = Math.min((now - startTime) / duration, 1);
+                    let curX, curY;
+
+                    if (progress < 0.5) {
+                        // Approach receptor
+                        const p = progress * 2;
+                        curX = startX + (targetX - startX) * p;
+                        curY = startY + (targetY - startY) * p;
+                    } else {
+                        // Bounce away (rejected)
+                        const p = (progress - 0.5) * 2;
+                        curX = targetX - p * 85;
+                        curY = targetY - p * 55;
+                        mismatchLigand.setAttribute('opacity', (1 - p * 0.8).toString());
+                    }
+
+                    mismatchLigand.setAttribute('transform', `translate(${curX}, ${curY})`);
+
+                    if (progress < 1) {
+                        requestAnimationFrame(frame);
+                    } else {
+                        mismatchLigand.setAttribute('opacity', '0');
+                        isAnimating = false;
+                        setStatus('تم رفض الجزيء غير المطابق! المستقبل يستجيب فقط لإشارته الأولية المحددة.', 'bg-rose-500', 'لا استجابة');
+                    }
+                }
+                requestAnimationFrame(frame);
+            }
+
+            function activateStep(stepNum) {
+                currentStep = stepNum;
+                highlightStepCard(stepNum);
+
+                if (stepNum >= 1) {
+                    animateLigandDocking();
+                    setStatus('الخطوة ١: ارتباط الإشارة الأولية بالمستقبل تماماً مثل القفل والمفتاح.', 'bg-amber-400', 'الخطوة ١ / ٤');
+                    updateInspector(infoData.step1.title, infoData.step1.desc);
+                }
+
+                if (stepNum >= 2) {
+                    secondMessengersGroup.setAttribute('opacity', '1');
+                    document.getElementById('arrow-sm-top').classList.add('animated-arrow');
+                    document.getElementById('arrow-sm-mid').classList.add('animated-arrow');
+                    document.getElementById('arrow-sm-bot').classList.add('animated-arrow');
+                    
+                    if (stepNum === 2) {
+                        setStatus('الخطوة ٢: إطلاق جزيئات "الرسول الثاني" ونقل الإشارة في السيتوسول.', 'bg-purple-500 animate-pulse', 'الخطوة ٢ / ٤');
+                        updateInspector(infoData.secondMessenger.title, infoData.secondMessenger.desc);
+                    }
+                } else {
+                    secondMessengersGroup.setAttribute('opacity', '0.35');
+                }
+
+                if (stepNum >= 3) {
+                    step3Visual.setAttribute('opacity', '1');
+                    document.getElementById('arrow-step3').classList.add('animated-arrow');
+                    metabolismBadge.setAttribute('opacity', '1');
+
+                    if (stepNum === 3) {
+                        setStatus('الخطوة ٣: حدوث الاستجابات الخلوية وتحفيز أو تنظيم التمثيل الغذائي (الأيض).', 'bg-emerald-500 animate-pulse', 'الخطوة ٣ / ٤');
+                        updateInspector(infoData.step3.title, infoData.step3.desc);
+                    }
+                } else {
+                    step3Visual.setAttribute('opacity', '0.35');
+                    metabolismBadge.setAttribute('opacity', '0');
+                }
+
+                if (stepNum >= 4) {
+                    step4Visual.setAttribute('opacity', '1');
+                    document.getElementById('arrow-step4').classList.add('animated-arrow');
+                    dnaStrands.forEach(s => s.classList.add('active-dna'));
+
+                    setStatus('الخطوة ٤: وصول الإشارة إلى النواة وتعديل التعبير الجيني للحمض النووي (DNA).', 'bg-indigo-500 animate-pulse', 'الخطوة ٤ / ٤');
+                    updateInspector(infoData.step4.title, infoData.step4.desc);
+                } else {
+                    step4Visual.setAttribute('opacity', '0.35');
+                    dnaStrands.forEach(s => s.classList.remove('active-dna'));
+                }
+            }
+
+            // Auto-Play Sequence
+            function startAutoPlay() {
+                if (autoPlayInterval) {
+                    stopAutoPlay();
+                    return;
+                }
+
+                const btnPlay = document.getElementById('btn-auto-play');
+                const textPlay = document.getElementById('text-auto-play');
+                btnPlay.classList.replace('bg-emerald-500', 'bg-rose-600');
+                btnPlay.classList.replace('hover:bg-emerald-600', 'hover:bg-rose-700');
+                textPlay.textContent = 'إيقاف التشغيل التلقائي';
+
+                let step = 1;
+                activateStep(step);
+
+                autoPlayInterval = setInterval(() => {
+                    step++;
+                    if (step > 4) {
+                        step = 1;
+                    }
+                    activateStep(step);
+                }, 2600);
+            }
+
+            function stopAutoPlay() {
+                if (autoPlayInterval) {
+                    clearInterval(autoPlayInterval);
+                    autoPlayInterval = null;
+                }
+                const btnPlay = document.getElementById('btn-auto-play');
+                const textPlay = document.getElementById('text-auto-play');
+                btnPlay.classList.replace('bg-rose-600', 'bg-emerald-500');
+                btnPlay.classList.replace('hover:bg-rose-700', 'hover:bg-emerald-600');
+                textPlay.textContent = 'تشغيل المحاكاة التلقائية';
+            }
+
+            // Event Bindings
+            document.querySelectorAll('.step-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    stopAutoPlay();
+                    const step = parseInt(card.getAttribute('data-step'));
+                    activateStep(step);
+                });
+            });
+
+            document.getElementById('btn-send-match').addEventListener('click', () => {
+                stopAutoPlay();
+                // Run full cascade sequentially
+                activateStep(1);
+                setTimeout(() => { if (currentStep === 1) activateStep(2); }, 950);
+                setTimeout(() => { if (currentStep === 2) activateStep(3); }, 2000);
+                setTimeout(() => { if (currentStep === 3) activateStep(4); }, 3100);
+            });
+
+            document.getElementById('btn-send-mismatch').addEventListener('click', demonstrateMismatch);
+            document.getElementById('btn-auto-play').addEventListener('click', startAutoPlay);
+            document.getElementById('btn-reset').addEventListener('click', resetSimulation);
+        });
+    </script>
+</body>
+</html>
